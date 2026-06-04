@@ -1,0 +1,96 @@
+raw Add device · HTML {% load static %}
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Add Device — Smart Home</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="{% static 'css/style.css' %}" />
+    <style>
+      .form-page {
+        display: flex;
+        justify-content: center;
+        align-items: flex-start;
+        padding: 40px 20px;
+        min-height: 100vh;
+        background: var(--bg);
+      }
+      .form-card {
+        width: 100%;
+        max-width: 480px;
+      }
+      .form-card h1 {
+        font-size: 1.3rem;
+        font-weight: 700;
+        color: var(--text);
+        margin-bottom: 20px;
+      }
+      .form-card p {
+        font-size: 0.9rem;
+        color: var(--text-muted);
+        margin-bottom: 20px;
+      }
+      .form-card input,
+      .form-card select,
+      .form-card textarea {
+        width: 100%;
+        padding: 11px 14px;
+        border: 1.5px solid var(--border);
+        border-radius: var(--radius-sm);
+        background: var(--bg);
+        color: var(--text);
+        font-family: var(--font);
+        font-size: 0.92rem;
+        margin-bottom: 14px;
+        outline: none;
+        transition:
+          border-color 0.2s,
+          box-shadow 0.2s;
+      }
+      .form-card input:focus,
+      .form-card select:focus,
+      .form-card textarea:focus {
+        border-color: var(--blue);
+        box-shadow: 0 0 0 3px rgba(79, 142, 247, 0.1);
+      }
+      .form-card label {
+        font-size: 0.85rem;
+        font-weight: 600;
+        color: var(--text-muted);
+        display: block;
+        margin-bottom: 5px;
+      }
+      .form-actions {
+        display: flex;
+        gap: 10px;
+        margin-top: 8px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="form-page">
+      <div class="card form-card">
+        <h1>➕ Add Smart Device</h1>
+        <p>Fill in the details below to register a new device.</p>
+        <form method="POST">
+          {% csrf_token %} {{ form.as_p }}
+          <div class="form-actions">
+            <button class="neon-btn" style="border: none; cursor: pointer">
+              Add Device
+            </button>
+            <a
+              href="/"
+              class="delete-btn"
+              style="display: inline-flex; align-items: center"
+              >Cancel</a
+            >
+          </div>
+        </form>
+      </div>
+    </div>
+  </body>
+</html>

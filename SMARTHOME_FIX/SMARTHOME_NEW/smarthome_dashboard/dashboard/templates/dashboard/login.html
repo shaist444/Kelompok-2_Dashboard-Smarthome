@@ -1,0 +1,54 @@
+raw Login · HTML {% load static %}
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Smart Home — Login</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="{% static 'css/style.css' %}" />
+  </head>
+  <body>
+    <div class="login-container">
+      <div class="card login-card">
+        <div style="margin-bottom: 24px">
+          <div style="font-size: 2.5rem; margin-bottom: 12px">🏠</div>
+          <h1 style="font-size: 1.4rem; margin-bottom: 6px">Welcome Back</h1>
+          <p style="color: var(--text-muted); font-size: 0.9rem">
+            Sign in to your Smart Home
+          </p>
+        </div>
+
+        {% if messages %} {% for message in messages %}
+        <div class="login-error">⚠️ {{ message }}</div>
+        {% endfor %} {% endif %}
+
+        <form method="POST">
+          {% csrf_token %}
+          <input type="text" name="username" placeholder="Username" required />
+          <input
+            type="password"
+            name="password"
+            placeholder="Password"
+            required
+          />
+          <button
+            class="neon-btn"
+            style="
+              width: 100%;
+              margin-top: 20px;
+              border: none;
+              cursor: pointer;
+              padding: 13px;
+            "
+          >
+            Sign In
+          </button>
+        </form>
+      </div>
+    </div>
+  </body>
+</html>

@@ -1,0 +1,517 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Smart Home Dashboard</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="{% static 'css/style.css' %}" />
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  </head>
+
+  <body>
+    <div class="ambient-light light-1"></div>
+    <div class="ambient-light light-2"></div>
+    <div class="ambient-light light-3"></div>
+    <div class="main-layout">
+      <div id="loader">
+        <div class="loader-text">Loading...</div>
+      </div>
+
+      <div class="live-toast glass">{{ live_notification }}</div>
+
+      <!-- SIDEBAR -->
+      <div class="sidebar">
+        <h2>🏠 Smart Home</h2>
+        <ul>
+          <li onclick="goToSection('section-dashboard')">🏠 Dashboard</li>
+          <li onclick="goToSection('section-devices')">💡 Devices</li>
+          <li onclick="goToSection('section-analytics')">📊 Analytics</li>
+          <li onclick="goToSection('section-security')">🔒 Security</li>
+          <li onclick="goToSection('section-settings')">⚙️ Settings</li>
+        </ul>
+      </div>
+
+      <div class="container">
+        <!-- HEADER -->
+        <div class="header">
+          <div>
+            <h1>👋 Smart Home</h1>
+            <p class="header-subtitle">
+              Welcome back, {{ request.user.username }}
+            </p>
+          </div>
+          <div
+            style="
+              display: flex;
+              align-items: center;
+              gap: 12px;
+              flex-wrap: wrap;
+            "
+          >
+            <div class="header-status">● System Online</div>
+            <a href="/logout/" class="delete-btn">Logout</a>
+            <a href="/add-device/" class="neon-btn">+ Add Device</a>
+          </div>
+        </div>
+
+        {% if alert_message %}
+        <div class="alert-box">⚠️ {{ alert_message }}</div>
+        {% endif %}
+
+        <!-- SEARCH -->
+        <div class="search-box">
+          <form method="GET" action="/">
+            <input
+              type="text"
+              name="search"
+              placeholder="Search device..."
+              value="{{ search|default:'' }}"
+            />
+            <select name="type">
+              <option value="">All Devices</option>
+              <option
+                value="Lamp"
+                {%
+                if
+                selected_type=""
+                ="Lamp"
+                %}selected{%
+                endif
+                %}
+              >
+                Lamp
+              </option>
+              <option
+                value="AC"
+                {%
+                if
+                selected_type=""
+                ="AC"
+                %}selected{%
+                endif
+                %}
+              >
+                AC
+              </option>
+              <option
+                value="CCTV"
+                {%
+                if
+                selected_type=""
+                ="CCTV"
+                %}selected{%
+                endif
+                %}
+              >
+                CCTV
+              </option>
+              <option
+                value="Door"
+                {%
+                if
+                selected_type=""
+                ="Door"
+                %}selected{%
+                endif
+                %}
+              >
+                Door
+              </option>
+              <option value="Vacuum">Vacuum Cleaner</option>
+            </select>
+            <button type="submit" class="neon-btn">Search</button>
+          </form>
+        </div>
+
+        <div class="dashboard-grid">
+          <!-- AI STATUS -->
+          <div class="card" id="section-dashboard">
+            <h2>🤖 SYSTEM STATUS</h2>
+            <div class="ai-status">
+              <div class="pulse"></div>
+              <span style="font-weight: 600; color: var(--text)"
+                >All Devices Running Normally</span
+              >
+            </div>
+            <div class="big-number" style="color: var(--green)">ACTIVE</div>
+          </div>
+
+          <!-- DEVICE ACTIVITY -->
+          <div class="card">
+            <h2>📡 DEVICE ACTIVITY</h2>
+            <ul class="activity-list">
+              <li>✔ Lamp connected</li>
+              <li>✔ AC synchronized</li>
+              <li>✔ Sensor online</li>
+              <li>✔ Energy stable</li>
+            </ul>
+          </div>
+
+          <!-- ENERGY CHART -->
+          <div class="card chart-card" id="section-analytics">
+            <h2>📊 ENERGY ANALYTICS</h2>
+            <canvas id="energyChart"></canvas>
+          </div>
+
+          <!-- REGISTERED DEVICES -->
+          <div class="card" id="section-devices">
+            <h2>🖥️ REGISTERED DEVICES</h2>
+            {% for device in devices %}
+            <div
+              class="device-item {% if device.status %}active-device{% endif %}"
+            >
+              <h3>{{ device.name }}</h3>
+              <p>{{ device.device_type }}</p>
+              {% if device.status %}
+              <span class="status-on">ON</span>
+              {% else %}
+              <span class="status-off">OFF</span>
+              {% endif %}
+              <br /><br />
+              <a href="/edit-device/{{ device.id }}/" class="edit-btn">Edit</a>
+              <a href="/delete-device/{{ device.id }}/" class="delete-btn"
+                >Delete</a
+              >
+            </div>
+            {% endfor %}
+          </div>
+
+          <!-- SMART LAMP -->
+          <div class="card" id="card-lamp">
+            <h2>💡 SMART LAMP</h2>
+            <p style="color: var(--text-muted)">Status saat ini</p>
+            <div class="big-number">{{ lamp_status }}</div>
+            <p>{{ lamp_info }}</p>
+            <a href="?toggle_lamp=1" class="neon-btn">Toggle Lamp</a>
+          </div>
+
+          <!-- SMART AC -->
+          <div class="card" id="card-ac">
+            <h2>❄️ SMART AC</h2>
+            <p style="color: var(--text-muted)">Status saat ini</p>
+            <div class="big-number">{{ ac_status }}</div>
+            <p>{{ ac_info }}</p>
+            <a href="?toggle_ac=1" class="neon-btn">Toggle AC</a>
+          </div>
+
+          <!-- CCTV -->
+          <div class="card" id="card-cctv">
+            <h2>📷 CCTV SECURITY</h2>
+            <p>{{ cctv_info }}</p>
+            <div class="big-number">
+              {% if cctv.get_status %}ACTIVE{% else %}OFF{% endif %}
+            </div>
+            <a href="?toggle_cctv=1" class="neon-btn">
+              {% if cctv.get_status %}Turn Off{% else %}Turn On{% endif %}
+            </a>
+          </div>
+
+          <!-- SMART DOOR -->
+          <div class="card" id="card-door">
+            <h2>🚪 SMART DOOR</h2>
+            <p>{{ door_info }}</p>
+            <div class="big-number">
+              {% if door.get_status %}UNLOCKED{% else %}LOCKED{% endif %}
+            </div>
+            <a href="?toggle_door=1" class="neon-btn">
+              {% if door.get_status %}Lock Door{% else %}Unlock Door{% endif %}
+            </a>
+          </div>
+
+          <!-- VACUUM CLEANER -->
+          <div class="card" id="card-vacuum">
+            <h2>🤖 VACUUM CLEANER</h2>
+            <p>{{ vacuum_info }}</p>
+
+            <div class="big-number">
+              {% if vacuum_status %} CLEANING {% else %} DOCKED {% endif %}
+            </div>
+
+            <a href="?toggle_vacuum=1" class="neon-btn">
+              {%if vacuum_status%} Stop Cleaning {%else%} Start Cleaning
+              {%endif%}
+            </a>
+          </div>
+
+          <!-- TEMPERATURE -->
+          <div class="card weather-card">
+            <h2>🌡️ TEMPERATURE</h2>
+            <div class="big-number">{{ temperature }}°C</div>
+          </div>
+
+          <!-- HUMIDITY -->
+          <div class="card">
+            <h2>💧 HUMIDITY</h2>
+            <div class="big-number" style="color: var(--blue)">
+              {{ humidity }}%
+            </div>
+          </div>
+
+          <!-- ENERGY USAGE -->
+          <div class="card">
+            <h2>⚡ ENERGY USAGE</h2>
+            <div class="big-number" style="color: var(--blue)">
+              {{ energy }} W
+            </div>
+            <div class="progress-bar" style="margin-top: 4px">
+              <div
+                class="progress-fill"
+                style="width:{{ energy_percent }}%;"
+              ></div>
+            </div>
+            <p style="font-size: 0.8rem; margin-top: 4px">
+              {{ energy_percent }}% of limit
+            </p>
+          </div>
+
+          <!-- WEATHER -->
+          <div class="card weather-card">
+            <h2>🌦️ WEATHER</h2>
+            <div class="weather-info">
+              <h1>{{ temperature }}°C</h1>
+              <p>{{ weather }}</p>
+            </div>
+          </div>
+
+          <!-- DEVICE STATS -->
+          <div class="card">
+            <h2>📊 DEVICE STATISTICS</h2>
+            <p>🟢 Online: <strong>{{ online_count }}</strong></p>
+            <p style="margin-top: 6px">
+              ⚫ Offline: <strong>{{ offline_count }}</strong>
+            </p>
+          </div>
+
+          <!-- AI AUTOMATION -->
+          <div class="card">
+            <h2>🤖 AI AUTOMATION</h2>
+            <p>{{ ai_action }}</p>
+            <div class="big-number" style="color: var(--green)">ACTIVE</div>
+          </div>
+
+          <!-- ACTIVITY HISTORY -->
+          <div class="card history-card">
+            <h2>📝 ACTIVITY HISTORY</h2>
+            {% for log in logs %}
+            <div class="activity-item">
+              <p>{{ log.message }}</p>
+              <small>{{ log.created_at }}</small>
+            </div>
+            {% endfor %}
+          </div>
+
+          <!-- VOICE ASSISTANT -->
+          <div class="card">
+            <h2>🎙️ VOICE ASSISTANT</h2>
+            <p>AI Listening...</p>
+            <button
+              class="neon-btn"
+              onclick="alert('Voice Assistant belum tersedia.')"
+            >
+              🎤 Activate
+            </button>
+          </div>
+
+          <!-- ENERGY STATUS -->
+          <div class="card">
+            <h2>⚡ ENERGY STATUS</h2>
+            <div class="big-number" style="color: var(--amber)">
+              {{ energy }}
+            </div>
+            <p>{{ energy_status }}</p>
+          </div>
+
+          <!-- SYSTEM HEALTH -->
+          <div class="card" id="section-settings">
+            <h2>🖥️ SYSTEM HEALTH</h2>
+            <p style="margin-bottom: 6px">CPU Usage</p>
+            <div class="progress-bar">
+              <div class="progress-fill" style="width:{{ cpu_usage }}%;"></div>
+            </div>
+            <p style="font-size: 0.8rem; margin: 4px 0 10px">
+              {{ cpu_usage }}%
+            </p>
+            <p style="margin-bottom: 6px">RAM Usage</p>
+            <div class="progress-bar">
+              <div class="progress-fill" style="width:{{ ram_usage }}%;"></div>
+            </div>
+            <p style="font-size: 0.8rem; margin-top: 4px">{{ ram_usage }}%</p>
+            <p style="margin-top: 10px">{{ system_status }}</p>
+          </div>
+
+          <!-- PROFILE -->
+          <div class="card profile-card">
+            <div class="profile-avatar">👤</div>
+            <h2
+              style="
+                font-size: 1rem;
+                color: var(--text);
+                text-transform: none;
+                margin-top: 4px;
+              "
+            >
+              {{ request.user.username }}
+            </h2>
+            <p>Smart Home Administrator</p>
+            <div class="profile-status" style="margin-top: 6px">● Online</div>
+          </div>
+
+          <!-- SECURITY CAMERA -->
+          <div class="card" id="section-security">
+            <h2>🎥 SECURITY CAMERA</h2>
+            <div class="big-number" style="color: var(--red)">LIVE</div>
+            <p>{{ camera_status }}</p>
+          </div>
+
+          <!-- AI COMMAND CENTER -->
+          <div class="card ai-terminal">
+            <h2>🧠 AI COMMAND CENTER</h2>
+            <div class="terminal-box">
+              <p>> SYSTEM ONLINE</p>
+              <p>> {{ current_command }}</p>
+              <p>> AI STATUS: ACTIVE</p>
+              <p class="blink">> WAITING FOR COMMAND...</p>
+            </div>
+          </div>
+
+          <!-- SMART DEVICE CONTROL -->
+          <div class="card control-panel">
+            <h2>🎛️ SMART DEVICE CONTROL</h2>
+            <div class="control-item">
+              <span>💡 Smart Lamp</span>
+              <a href="?toggle_lamp=1" class="control-btn">
+                {% if lamp_status == 'ON' %}Turn Off{% else %}Turn On{% endif %}
+              </a>
+            </div>
+            <div class="control-item">
+              <span>❄️ Smart AC</span>
+              <a href="?toggle_ac=1" class="control-btn">
+                {% if ac_status == 'ON' %}Turn Off{% else %}Turn On{% endif %}
+              </a>
+            </div>
+            <div class="control-item">
+              <span>📷 CCTV</span>
+              <a href="?toggle_cctv=1" class="control-btn">
+                {% if cctv.get_status %}Turn Off{% else %}Turn On{% endif %}
+              </a>
+            </div>
+            <div class="control-item">
+              <span>🚪 Smart Door</span>
+              <a href="?toggle_door=1" class="control-btn">
+                {% if door.get_status %}Unlock{% else %}Lock{% endif %}
+              </a>
+            </div>
+            <div class="control-item">
+              <span>🤖 Vacuum Cleaner</span>
+
+              <a href="?toggle_vacuum=1" class="control-btn">
+                {% if vacuum_status %} Stop {% else %} Start {% endif %}
+              </a>
+            </div>
+          </div>
+
+          <!-- TOTAL DEVICES -->
+          <div class="card">
+            <h2>🖥️ TOTAL DEVICES</h2>
+            <div class="big-number" style="color: var(--blue)">
+              {{ device_count }}
+            </div>
+          </div>
+        </div>
+        <!-- end dashboard-grid -->
+
+        <footer>Smart Home Dashboard &copy; 2026</footer>
+      </div>
+    </div>
+
+    <!-- CHART -->
+    <script>
+      const ctx = document.getElementById('energyChart');
+      new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: ['00:00','04:00','08:00','12:00','16:00','20:00'],
+          datasets: [{
+            label: 'Energy Usage (W)',
+            data: [120, 190, 300, 250, 420, {{ energy }}],
+            borderColor: '#4F8EF7',
+            backgroundColor: 'rgba(79,142,247,0.08)',
+            tension: 0.4,
+            fill: true,
+            pointBackgroundColor: '#4F8EF7',
+            pointRadius: 4,
+          }]
+        },
+        options: {
+          responsive: true,
+          plugins: {
+            legend: { labels: { color: '#1A1A2E', font: { family: 'Plus Jakarta Sans', size: 12 } } }
+          },
+          scales: {
+            y: { ticks: { color: '#8A8580' }, grid: { color: 'rgba(0,0,0,0.05)' } },
+            x: { ticks: { color: '#8A8580' }, grid: { color: 'rgba(0,0,0,0.05)' } }
+          }
+        }
+      });
+    </script>
+
+    <!-- LOADER -->
+    <script>
+      const loader = document.getElementById("loader");
+      if (sessionStorage.getItem("loaded")) {
+        loader.style.display = "none";
+      } else {
+        sessionStorage.setItem("loaded", "true");
+      }
+    </script>
+
+    <!-- SEARCH HIGHLIGHT -->
+    <script>
+      const searchVal = "{{ search|default:''|lower }}";
+      const typeVal = "{{ selected_type|default:''|lower }}";
+      const keyword = searchVal || typeVal;
+      if (keyword) {
+        const map = {
+          lamp: "card-lamp",
+          ac: "card-ac",
+          cctv: "card-cctv",
+          door: "card-door",
+        };
+        for (const [key, id] of Object.entries(map)) {
+          if (keyword.includes(key)) {
+            const el = document.getElementById(id);
+            if (el) {
+              el.scrollIntoView({ behavior: "smooth", block: "center" });
+              el.style.transition = "box-shadow 0.4s";
+              el.style.boxShadow = "0 0 0 3px rgba(79,142,247,0.4)";
+              setTimeout(() => {
+                el.style.boxShadow = "";
+              }, 2500);
+            }
+            break;
+          }
+        }
+      }
+    </script>
+
+    <!-- SIDEBAR NAVIGATION -->
+    <script>
+      function goToSection(id) {
+        const el = document.getElementById(id);
+        if (el) {
+          el.scrollIntoView({ behavior: "smooth", block: "center" });
+          el.style.transition = "box-shadow 0.4s";
+          el.style.boxShadow = "0 0 0 3px rgba(79,142,247,0.35)";
+          setTimeout(() => {
+            el.style.boxShadow = "";
+          }, 2500);
+        }
+      }
+    </script>
+  </body>
+</html>
